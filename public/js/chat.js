@@ -222,7 +222,7 @@
         <div class="mt-3 grid grid-cols-1 gap-2 pt-2 border-t border-stone-200">
           ${productCards.map(p => `
             <div class="flex items-center space-x-2.5 bg-stone-50 hover:bg-emerald-50/50 p-2 rounded-xl border border-stone-200 transition">
-              <img src="${p.image}" alt="${p.title}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+              <img src="${p.image}" alt="${p.title}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" loading="lazy" onerror="this.onerror=null; this.src='/images/products/bamboo-toothbrush-pack-4.jpg';" />
               <div class="flex-1 min-w-0">
                 <a href="#product/${p.handle}" onclick="window.viewProductDetail('${p.handle}'); document.getElementById('chatCloseBtn').click();" class="text-xs font-semibold text-stone-900 hover:text-emerald-800 truncate block">
                   ${p.title}

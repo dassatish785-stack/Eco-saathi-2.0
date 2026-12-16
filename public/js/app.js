@@ -235,23 +235,29 @@ const App = {
   },
 
   createProductCardHtml(p) {
-    const imgUrl = p.primary_image || 'https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?auto=format&fit=crop&w=600&q=80';
+    const imgUrl = p.primary_image || '/images/products/bamboo-toothbrush-pack-4.jpg';
     return `
-      <div class="prod-card bg-white rounded-2xl border border-stone-200/80 overflow-hidden flex flex-col group">
+      <div class="prod-card bg-white rounded-2xl border border-stone-200/80 overflow-hidden flex flex-col group transition duration-300">
         <!-- Image & Badges -->
-        <div class="relative overflow-hidden bg-stone-100 aspect-square">
-          <a href="#product/${p.handle}">
-            <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+        <div class="prod-card-media relative overflow-hidden bg-stone-100 aspect-square">
+          <a href="#product/${p.handle}" class="block w-full h-full">
+            <img 
+              src="${imgUrl}" 
+              alt="${p.title} - Eco Saathi Handcrafted Sustainable Product" 
+              class="prod-card-img w-full h-full object-cover transition duration-500 ease-out group-hover:scale-108" 
+              loading="lazy" 
+              onerror="this.onerror=null; this.src='/images/products/bamboo-toothbrush-pack-4.jpg';"
+            />
           </a>
           <!-- Badges -->
-          <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5 items-start">
+          <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5 items-start pointer-events-none z-10">
             <span class="badge-eco text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
               <i class="fa-solid fa-seedling mr-1"></i>${p.material_name}
             </span>
             ${p.bestseller ? '<span class="bg-amber-500 text-stone-900 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-sm">Bestseller</span>' : ''}
           </div>
           <!-- Quick Wishlist Button -->
-          <button onclick="App.toggleWishlist('${p.id}', this)" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-stone-500 hover:text-rose-600 flex items-center justify-center shadow-md transition">
+          <button onclick="App.toggleWishlist('${p.id}', this)" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-stone-500 hover:text-rose-600 flex items-center justify-center shadow-md transition z-10">
             <i class="fa-regular fa-heart text-xs"></i>
           </button>
         </div>
@@ -342,8 +348,18 @@ const App = {
       }
 
       const p = data.product;
-      const images = data.images || [];
-      const primaryImg = images.length > 0 ? images[0].url : (p.primary_image || 'https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?auto=format&fit=crop&w=800&q=80');
+      let images = data.images || [];
+      if (images.length === 0) {
+        images = [{
+          url: p.primary_image || '/images/products/bamboo-toothbrush-pack-4.jpg',
+          alt_text: p.title,
+          is_primary: 1
+        }];
+      }
+      this.currentPdpGallery = images;
+      this.currentPdpIndex = 0;
+      const primaryImg = images[0].url;
+      const primaryAlt = images[0].alt_text || p.title;
       const variants = data.variants || [];
       const reviews = data.reviews || [];
       const related = data.related || [];
@@ -367,17 +383,90 @@ const App = {
           </nav>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            <!-- Left: Image Gallery -->
+            <!-- Left: Interactive Image Gallery with Hover Zoom & Smooth Switching -->
             <div class="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-4">
-              <div class="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-y-auto max-h-[500px]">
-                ${images.map(img => `
-                  <button onclick="document.getElementById('pdpMainImg').src='${img.url}'" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 border-transparent hover:border-emerald-700 flex-shrink-0 transition">
-                    <img src="${img.url}" alt="${img.alt_text || p.title}" class="w-full h-full object-cover" />
+              <!-- Thumbnails Column -->
+              ${images.length > 1 ? `
+                <div class="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-y-auto max-h-[560px] pb-2 sm:pb-0 pr-1 sm:pr-2">
+                  ${images.map((img, idx) => `
+                    <button 
+                      type="button"
+                      onclick="App.switchPdpImage(${idx})"
+                      class="pdp-thumb-btn w-18 h-18 sm:w-20 sm:h-20 ${idx === 0 ? 'active' : ''}"
+                      title="View image ${idx + 1}"
+                      aria-label="View photo ${idx + 1} of ${p.title}"
+                    >
+                      <img 
+                        src="${img.url}" 
+                        alt="${img.alt_text || p.title}" 
+                        class="w-full h-full object-cover" 
+                        loading="lazy"
+                        onerror="this.onerror=null; this.src='/images/products/bamboo-toothbrush-pack-4.jpg';"
+                      />
+                      <span class="pdp-thumb-badge">${idx + 1}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <!-- Main Hero Image with Zoom Lens & Smooth Transitions -->
+              <div 
+                class="flex-1 pdp-gallery-main aspect-square max-h-[560px] relative select-none group"
+                onmousemove="App.handlePdpZoom(event)" 
+                onmouseleave="App.resetPdpZoom()"
+              >
+                <!-- Large Image -->
+                <img 
+                  id="pdpMainImg" 
+                  src="${primaryImg}" 
+                  alt="${primaryAlt} - Eco Saathi Sustainable Product" 
+                  class="pdp-zoom-img img-fade" 
+                  onerror="this.onerror=null; this.src='/images/products/bamboo-toothbrush-pack-4.jpg';"
+                />
+
+                <!-- Floating Badges on Image -->
+                <div class="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none z-10">
+                  <span class="bg-[#14532D]/90 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-md flex items-center space-x-1.5">
+                    <i class="fa-solid fa-leaf text-amber-300 text-[10px]"></i>
+                    <span>100% Eco-Authentic</span>
+                  </span>
+                  ${p.bestseller ? '<span class="bg-amber-500/95 backdrop-blur-md text-stone-900 text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md">★ Bestseller</span>' : ''}
+                </div>
+
+                <!-- Hover to Zoom Tooltip -->
+                <div class="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full shadow-sm pointer-events-none opacity-0 sm:group-hover:opacity-100 transition duration-300 z-10">
+                  <i class="fa-solid fa-magnifying-glass-plus mr-1"></i>Hover to zoom
+                </div>
+
+                <!-- Photo Index Counter Badge -->
+                ${images.length > 1 ? `
+                  <div class="absolute bottom-4 right-4 bg-black/60 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-full shadow-md pointer-events-none z-10 flex items-center space-x-1">
+                    <i class="fa-solid fa-camera text-[10px] opacity-80"></i>
+                    <span><span id="pdpCurrentIndexText">1</span> / ${images.length}</span>
+                  </div>
+                ` : ''}
+
+                <!-- Prev / Next Navigation Arrows -->
+                ${images.length > 1 ? `
+                  <button 
+                    type="button" 
+                    onclick="event.stopPropagation(); App.switchPdpImage(App.currentPdpIndex - 1)" 
+                    class="pdp-nav-arrow pdp-nav-prev" 
+                    aria-label="Previous image"
+                    title="Previous photo"
+                  >
+                    <i class="fa-solid fa-chevron-left text-sm"></i>
                   </button>
-                `).join('')}
-              </div>
-              <div class="flex-1 rounded-3xl overflow-hidden bg-stone-100 border border-stone-200 aspect-square max-h-[520px]">
-                <img id="pdpMainImg" src="${primaryImg}" alt="${p.title}" class="w-full h-full object-cover" />
+                  <button 
+                    type="button" 
+                    onclick="event.stopPropagation(); App.switchPdpImage(App.currentPdpIndex + 1)" 
+                    class="pdp-nav-arrow pdp-nav-next" 
+                    aria-label="Next image"
+                    title="Next photo"
+                  >
+                    <i class="fa-solid fa-chevron-right text-sm"></i>
+                  </button>
+                ` : ''}
               </div>
             </div>
 
@@ -637,6 +726,68 @@ const App = {
     } catch (e) {
       console.error('Error loading product detail:', e);
     }
+  },
+
+  currentPdpGallery: [],
+  currentPdpIndex: 0,
+
+  switchPdpImage(index) {
+    if (!this.currentPdpGallery || this.currentPdpGallery.length === 0) return;
+    if (index < 0) index = this.currentPdpGallery.length - 1;
+    if (index >= this.currentPdpGallery.length) index = 0;
+    this.currentPdpIndex = index;
+
+    const targetImg = this.currentPdpGallery[index];
+    const mainImg = document.getElementById('pdpMainImg');
+    if (!mainImg) return;
+
+    // Smooth fade transition
+    mainImg.classList.add('img-fade-out');
+    setTimeout(() => {
+      mainImg.src = targetImg.url;
+      if (targetImg.alt_text) mainImg.alt = targetImg.alt_text;
+      mainImg.onload = () => {
+        mainImg.classList.remove('img-fade-out');
+      };
+      // Fallback if cached immediately
+      setTimeout(() => mainImg.classList.remove('img-fade-out'), 120);
+    }, 120);
+
+    // Update thumbnail active states
+    document.querySelectorAll('.pdp-thumb-btn').forEach((btn, idx) => {
+      if (idx === index) {
+        btn.classList.add('active');
+        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+
+    // Update counter text
+    const counterText = document.getElementById('pdpCurrentIndexText');
+    if (counterText) counterText.textContent = (index + 1);
+  },
+
+  handlePdpZoom(e) {
+    // Only zoom on desktop / pointer devices
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    const container = e.currentTarget;
+    const img = document.getElementById('pdpMainImg');
+    if (!container || !img) return;
+
+    const rect = container.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+
+    img.style.transformOrigin = `${x}% ${y}%`;
+    img.style.transform = 'scale(1.75)';
+  },
+
+  resetPdpZoom() {
+    const img = document.getElementById('pdpMainImg');
+    if (!img) return;
+    img.style.transform = 'scale(1)';
+    img.style.transformOrigin = 'center center';
   },
 
   pdpQty: 1,
@@ -1424,7 +1575,15 @@ const App = {
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 ${availableProducts.map(p => `
                   <div class="p-3 border border-stone-200 rounded-2xl flex flex-col justify-between hover:border-emerald-600 transition">
-                    <img src="${p.primary_image || 'https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?auto=format&fit=crop&w=300&q=80'}" alt="${p.title}" class="w-full aspect-square object-cover rounded-xl mb-2" />
+                    <div class="overflow-hidden rounded-xl aspect-square mb-2 bg-stone-100">
+                      <img 
+                        src="${p.primary_image || '/images/products/bamboo-toothbrush-pack-4.jpg'}" 
+                        alt="${p.title}" 
+                        class="w-full h-full object-cover hover:scale-108 transition duration-300" 
+                        loading="lazy"
+                        onerror="this.onerror=null; this.src='/images/products/bamboo-toothbrush-pack-4.jpg';"
+                      />
+                    </div>
                     <div>
                       <h5 class="text-xs font-bold text-stone-900 line-clamp-1">${p.title}</h5>
                       <span class="text-xs font-bold text-emerald-950">₹${p.price}</span>

@@ -169,7 +169,7 @@ const AdminApp = {
       <tr class="border-b border-stone-200 text-xs hover:bg-stone-50">
         <td class="py-3 px-4">
           <div class="flex items-center space-x-2.5">
-            <img src="${p.primary_image || 'https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?auto=format&fit=crop&w=100&q=80'}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+            <img src="${p.primary_image || '/images/products/bamboo-toothbrush-pack-4.jpg'}" alt="${p.title}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0" loading="lazy" onerror="this.onerror=null; this.src='/images/products/bamboo-toothbrush-pack-4.jpg';" />
             <div>
               <div class="font-bold text-stone-900">${p.title}</div>
               <div class="text-[10px] text-stone-400">SKU: ${p.sku}</div>
