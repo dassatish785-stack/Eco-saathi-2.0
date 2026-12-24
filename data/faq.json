@@ -1,0 +1,112 @@
+{
+  "_note": "Editable FAQ knowledge source for Eco Saathi's AI shopping assistant. The assistant must answer policy, shipping, returns, material, and care questions using ONLY the entries in this file. Edit safely and save — changes are picked up automatically on the next message.",
+  "updated_at": "2026-12-24",
+  "entries": [
+    {
+      "id": "shipping-rates",
+      "category": "shipping",
+      "keywords": ["shipping", "delivery", "charge", "cost", "fee", "free shipping", "499", "60"],
+      "question": "What are your shipping charges?",
+      "answer": "Free shipping is available on orders of ₹499 or more across India. For orders below ₹499, the standard shipping charge is ₹60."
+    },
+    {
+      "id": "delivery-times",
+      "category": "shipping",
+      "keywords": ["delivery", "time", "days", "how long", "arrive", "when", "odisha", "metro", "india", "pincode", "ship"],
+      "question": "How long does delivery take?",
+      "answer": "Typical delivery times after dispatch are 1–2 business days inside Odisha, 2–3 business days to metro cities, and 3–5 business days to the rest of India. We cannot guarantee an exact delivery date inside chat — for a specific pincode estimate, please check the product/cart page or message our team on WhatsApp."
+    },
+    {
+      "id": "cod-partners",
+      "category": "shipping",
+      "keywords": ["cod", "cash on delivery", "courier", "partner", "shiprocket", "delhivery", "speed post", "payment"],
+      "question": "Do you offer Cash on Delivery (COD) and which couriers do you use?",
+      "answer": "Yes, Cash on Delivery (COD) is available on serviceable Indian pincodes. We ship through partners including Shiprocket, Delhivery, and India Post Speed Post."
+    },
+    {
+      "id": "returns-refunds",
+      "category": "returns",
+      "keywords": ["return", "refund", "exchange", "damaged", "defective", "wrong item", "missing", "policy", "7 days"],
+      "question": "What is your return and refund policy?",
+      "answer": "You can request a return within 7 days of delivery if an item is damaged in transit, defective, wrong, or missing parts. Share a photo with our support team to arrange return pickup. Refunds are processed within 48 hours of receiving the returned item back to your original payment method (or bank account for COD orders)."
+    },
+    {
+      "id": "hygiene-exceptions",
+      "category": "returns",
+      "keywords": ["toothbrush", "tongue cleaner", "oral", "personal care", "unsealed", "opened", "return exception", "hygiene"],
+      "question": "Can I return opened toothbrushes or personal care items?",
+      "answer": "For hygiene reasons, oral care items (such as toothbrushes and tongue cleaners) and personal care items cannot be returned once the package seal is opened, unless the item arrived damaged."
+    },
+    {
+      "id": "order-cancellation",
+      "category": "returns",
+      "keywords": ["cancel", "cancellation", "stop order", "change order"],
+      "question": "Can I cancel my order?",
+      "answer": "Yes, orders can be cancelled free of charge before they are dispatched from our warehouse in Bhubaneswar. Please contact us on WhatsApp or email as soon as possible."
+    },
+    {
+      "id": "order-tracking",
+      "category": "orders",
+      "keywords": ["track", "tracking", "where is my order", "order status", "shipment", "awb"],
+      "question": "How can I track my order?",
+      "answer": "Live order tracking in chat is coming soon. Please use the \"Chat on WhatsApp\" button to check your order status with our team."
+    },
+    {
+      "id": "material-bamboo",
+      "category": "materials",
+      "keywords": ["bamboo", "care", "wash", "dry", "toothbrush", "straw", "bottle", "flask", "cutlery"],
+      "question": "How do I care for bamboo products?",
+      "answer": "Eco Saathi bamboo items are made from cultivated bamboo. Store bamboo toothbrushes and cutlery in a dry, airy holder and avoid soaking them in water. Hand wash bamboo bottles/flasks gently and air dry. For disposal, separate any non-bamboo parts (such as bristles or steel liners) before composting the bamboo handle where local facilities allow."
+    },
+    {
+      "id": "material-sabai",
+      "category": "materials",
+      "keywords": ["sabai", "grass", "basket", "hamper", "coaster", "mayurbhanj", "clean", "care"],
+      "question": "What is sabai grass and how should I clean it?",
+      "answer": "Sabai grass is a natural grass harvested and woven by women artisans in Mayurbhanj, Odisha. To care for sabai items, dust with a dry soft cloth. For light marks, wipe gently with a slightly damp cloth and dry immediately in shade. Do not soak in water."
+    },
+    {
+      "id": "material-neem",
+      "category": "materials",
+      "keywords": ["neem", "wood", "comb", "soap dish", "spatula", "care", "oil", "wash"],
+      "question": "How do I care for neem wood items?",
+      "answer": "Our neem wood items are made from seasoned neem wood. Wash gently with mild soap and water when needed and dry right away (do not soak). You can wipe a few drops of coconut or mustard oil onto the wood once a month to help protect the finish. Note: we do not make medical or health-cure claims about neem wood products."
+    },
+    {
+      "id": "material-jute",
+      "category": "materials",
+      "keywords": ["jute", "juco", "bag", "tote", "laptop sleeve", "yoga mat", "clean", "wash", "care"],
+      "question": "How do I clean jute and juco products?",
+      "answer": "Our jute products use natural jute fiber sourced from coastal Odisha and Eastern India. Spot clean with a damp cloth and mild soap, then air dry away from direct harsh heat. Do not machine wash or bleach."
+    },
+    {
+      "id": "material-organic",
+      "category": "materials",
+      "keywords": ["loofah", "coconut", "candle", "wax", "beeswax", "coir", "scrub", "wheat straw", "organic", "care"],
+      "question": "How should I care for coconut shell candles, loofahs, and natural scrubbers?",
+      "answer": "Rinse natural loofahs and coir scrubbers thoroughly after use and hang them to dry in a ventilated spot. For coconut shell candles, trim the wick to about 1/4 inch before lighting and keep on a heat-safe surface away from drafts."
+    },
+    {
+      "id": "packaging-sourcing",
+      "category": "about",
+      "keywords": ["where", "made", "odisha", "bhubaneswar", "artisan", "packaging", "plastic-free", "eco", "origin"],
+      "question": "Where are your products made and how are they packed?",
+      "answer": "Eco Saathi is based in Bhubaneswar, Odisha, India, and works with artisan families and women self-help groups in Odisha (including Mayurbhanj, Khordha, and coastal districts). Orders are packed using kraft paper, paper tape, and cardboard boxes to avoid plastic packaging."
+    },
+    {
+      "id": "corporate-gst",
+      "category": "corporate",
+      "keywords": ["corporate", "bulk", "wholesale", "gst", "invoice", "logo", "engrave", "engraving", "moq", "business", "event"],
+      "question": "Do you handle bulk or corporate orders and provide GST invoices?",
+      "answer": "Yes. For corporate and bulk orders (minimum order quantity: 25 units), we offer custom options such as laser engraving on select bamboo items, custom sleeves, handwritten gift notes, and sabai grass boxes. GST invoices are available if you provide your company name and GSTIN. For exact bulk quotes and lead times, please contact our team on WhatsApp or email."
+    },
+    {
+      "id": "support-hours",
+      "category": "contact",
+      "keywords": ["contact", "support", "help", "whatsapp", "email", "hours", "timing", "phone", "human", "person"],
+      "question": "When is customer support available?",
+      "answer": "Our Bhubaneswar support team is available Monday to Saturday, 9:30 AM – 7:30 PM IST. You can reach us anytime using the Chat on WhatsApp button or by email — we will reply during support hours."
+    }
+  ]
+}
+

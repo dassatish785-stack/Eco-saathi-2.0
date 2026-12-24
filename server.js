@@ -5,8 +5,17 @@ const path = require('node:path');
 const url = require('node:url');
 const crypto = require('node:crypto');
 
+// Load .env variables (if present) before reading config
+require('./env_loader.js').loadEnv();
+
 const { initDatabase, getDb } = require('./db.js');
 const neonDb = require('./neon_db.js');
+const {
+  checkIpRateLimit,
+  validateChatInput,
+  getPublicChatConfig,
+  handleChatRequest
+} = require('./chat_service.js');
 const {
   processAssistantMessage,
   checkPincodeTool,
@@ -826,7 +835,90 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // 11. AI Assistant Chat Message (FR-15 to FR-20)
+    // 11a. Public AI Assistant Config (non-secret settings only)
+    if (method === 'GET' && pathname === '/api/chat/config') {
+      return sendJson(res, 200, getPublicChatConfig());
+    }
+
+    // 11b. Grounded AI Shopping Assistant Endpoint (POST /api/chat)
+    // - IP rate limited (20/min default), 500-char limit, input validated
+    // - Zero personal-data logging; supports SSE streaming or JSON
+    if (method === 'POST' && pathname === '/api/chat') {
+      const clientIp = req.socket?.remoteAddress || 'unknown';
+      const rate = checkIpRateLimit(clientIp);
+      if (!rate.allowed) {
+        res.writeHead(429, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Retry-After': String(rate.retryAfterSec),
+          'Access-Control-Allow-Origin': '*',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        res.end(JSON.stringify({
+          error: `Too many messages. Please wait ${rate.retryAfterSec} seconds and try again.`
+        }));
+        return;
+      }
+
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch (parseErr) {
+        return sendJson(res, 400, { error: 'Please send valid JSON in your request.' });
+      }
+
+      const validation = validateChatInput(body);
+      if (!validation.valid) {
+        return sendJson(res, validation.status, { error: validation.error });
+      }
+
+      const acceptHeader = (req.headers.accept || '').toLowerCase();
+      const wantsStream = validation.stream || acceptHeader.includes('text/event-stream');
+
+      if (wantsStream) {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'Connection': 'keep-alive',
+          'X-Accel-Buffering': 'no',
+          'X-Content-Type-Options': 'nosniff',
+          'Access-Control-Allow-Origin': '*'
+        });
+
+        const sendEvent = (event, payload) => {
+          if (!res.writableEnded) {
+            res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+          }
+        };
+
+        try {
+          const result = await handleChatRequest({
+            message: validation.message,
+            history: validation.history,
+            onToken: (chunk) => sendEvent('token', { text: chunk })
+          });
+          sendEvent('done', result);
+        } catch {
+          sendEvent('done', {
+            reply: "Sorry, something went wrong. Please try again or reach our team on WhatsApp.",
+            products: [],
+            showHandoff: true,
+            error: true,
+            aiLabel: 'Ask Saathi'
+          });
+        } finally {
+          if (!res.writableEnded) res.end();
+        }
+        return;
+      }
+
+      const result = await handleChatRequest({
+        message: validation.message,
+        history: validation.history
+      });
+      return sendJson(res, 200, result);
+    }
+
+    // 11c. Legacy AI Assistant Chat Message (kept for backward compatibility)
     if (method === 'POST' && pathname === '/api/chat/message') {
       const body = await parseJsonBody(req);
       const { sessionId = 'session_' + crypto.randomBytes(4).toString('hex'), message = '', customerContext = {} } = body;
@@ -849,17 +941,23 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // 12. Chat Feedback Rating (FR-21)
+    // 12. Chat Feedback Rating (anonymous — does not log personal data)
     if (method === 'POST' && pathname === '/api/chat/feedback') {
       const body = await parseJsonBody(req);
-      const { sessionId, rating, comment } = body;
-
-      if (sessionId) {
+      const rating = body && (body.rating === 'up' || body.rating === 'down' || Number.isFinite(Number(body.rating)))
+        ? body.rating
+        : null;
+      if (rating === null) {
+        return sendJson(res, 400, { error: 'Invalid feedback rating' });
+      }
+      // Only update legacy table when a legacy sessionId is explicitly supplied (without storing comment/PII)
+      if (body.sessionId && typeof body.sessionId === 'string') {
+        const numeric = rating === 'up' ? 5 : rating === 'down' ? 1 : Math.max(1, Math.min(5, Math.round(Number(rating))));
         db.prepare(`
           UPDATE chat_sessions
-          SET rating = ?, feedback_comment = ?
+          SET rating = ?
           WHERE id = ?
-        `).run(parseInt(rating) || 5, comment || null, sessionId);
+        `).run(numeric, body.sessionId);
       }
       return sendJson(res, 200, { success: true });
     }
@@ -1102,9 +1200,20 @@ const server = http.createServer(async (req, res) => {
     }
 
     // -------------------------------------------------------------
-    // STATIC FILE SERVING
+    // STATIC FILE SERVING (strictly confined to PUBLIC_DIR)
     // -------------------------------------------------------------
-    let filePath = path.join(PUBLIC_DIR, pathname === '/' ? 'index.html' : pathname);
+    const decodedPath = decodeURIComponent(pathname === '/' ? 'index.html' : pathname);
+    // Explicitly block dotfiles (e.g. /.env, /.git) and path traversal attempts
+    if (decodedPath.includes('\0') || decodedPath.split('/').some(seg => seg.startsWith('.') && seg.length > 1)) {
+      return sendJson(res, 403, { error: 'Forbidden' });
+    }
+    const safeRelPath = path.normalize(decodedPath).replace(/^(\.\.(\/|\\|$))+/, '');
+    const publicRoot = path.resolve(PUBLIC_DIR);
+    let filePath = path.resolve(publicRoot, safeRelPath.replace(/^[/\\]+/, ''));
+
+    if (filePath !== publicRoot && !filePath.startsWith(publicRoot + path.sep)) {
+      return sendJson(res, 403, { error: 'Forbidden' });
+    }
 
     // Support clean URL routing (e.g. /admin -> /admin.html)
     if (!fs.existsSync(filePath) && fs.existsSync(filePath + '.html')) {

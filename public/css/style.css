@@ -427,3 +427,74 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   right: 12px;
 }
 
+/* ==========================================================================
+   Eco Saathi AI Assistant Widget Styles
+   ========================================================================== */
+.eco-quick-btn {
+  background-color: #FFFFFF;
+  color: var(--color-forest);
+  border: 1px solid var(--color-sage);
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.42rem 0.85rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.eco-quick-btn:hover {
+  background-color: var(--color-sage-light);
+  border-color: var(--color-leaf);
+  transform: translateY(-1px);
+}
+
+.eco-quick-btn:focus-visible {
+  outline: 2px solid var(--color-leaf);
+  outline-offset: 2px;
+}
+
+.eco-typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--color-leaf);
+  display: inline-block;
+  animation: ecoChatBounce 1.2s infinite ease-in-out both;
+}
+
+.eco-typing-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.eco-typing-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes ecoChatBounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.45;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.eco-fade-in {
+  animation: ecoChatFadeIn 0.2s ease-out;
+}
+
+@keyframes ecoChatFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+

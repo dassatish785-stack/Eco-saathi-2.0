@@ -149,3 +149,68 @@ The 5 specification documents outlined several open strategic decisions. Below a
   - `impact_factors`: 5 verified Life Cycle Assessment benchmarks
   - `reviews`: 5 verified customer testimonials
 - **Live Health Check API**: `GET /api/database/status`
+
+---
+
+## 🤖 AI Shopping Assistant Setup (`POST /api/chat`)
+
+Eco Saathi includes a floating, accessible **Ask Saathi** chat widget that recommends real products from SQLite (`ecosaathi.db`) and answers policy/material/care questions strictly from `/data/faq.json`.
+
+### Key Files
+- `.env.example` — template environment variables (copy to `.env`; `.env` is gitignored)
+- `env_loader.js` — zero-dependency `.env` loader
+- `ai_adapter.js` — configurable single adapter for **Gemini** or **Claude**
+- `chat_service.js` — IP rate limiter (20/min), 500-char validator, product & FAQ retrieval, safety guardrails, WhatsApp/email hand-off, zero PII logging
+- `data/faq.json` — editable FAQ knowledge source (shipping, returns, materials, care, sourcing, corporate orders)
+- `prompts/system.md` — editable system prompt (tone, grounding rules, off-topic refusal, prompt-injection defence)
+- `public/js/chat.js` — mobile-friendly, keyboard-accessible floating chat widget (in-memory state only)
+- `test_chat.js` — automated test checklist (18 checks including 3 prompt-injection attempts)
+
+### Quick Setup
+1. Copy `.env.example` to `.env`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Fill in your chosen provider and key:
+   - **Gemini (default):**
+     ```env
+     AI_PROVIDER=gemini
+     GEMINI_API_KEY=your_real_key
+     GEMINI_MODEL=gemini-2.0-flash
+     ```
+   - **Claude:**
+     ```env
+     AI_PROVIDER=claude
+     ANTHROPIC_API_KEY=your_real_key
+     ANTHROPIC_MODEL=claude-3-5-haiku-latest
+     ```
+   - **Contact details for human hand-off:**
+     ```env
+     WHATSAPP_NUMBER=917978739732
+     SUPPORT_EMAIL=support@ecosaathi.com
+     ```
+   - **Safety limits:**
+     ```env
+     CHAT_RATE_LIMIT_PER_MIN=20
+     CHAT_MAX_MESSAGE_LENGTH=500
+     CHAT_REQUEST_TIMEOUT_MS=20000
+     ```
+   > **Note:** Without an API key in `.env`, the endpoint runs in a strictly grounded catalog/FAQ fallback mode (never inventing prices, stock, dates, or policies). As soon as you add a valid key and restart the server, replies stream live from Gemini or Claude.
+
+### How to Edit the FAQ & System Prompt
+- **Edit FAQs:** Open `data/faq.json` and update or add items under `entries` (`id`, `category`, `keywords`, `question`, `answer`). Changes are hot-reloaded automatically on the next chat message — no restart needed.
+- **Edit System Prompt:** Open `prompts/system.md` to tune tone or add business instructions. Changes hot-reload automatically on the next chat message.
+
+### Privacy & Security
+- Browser requests only hit `POST /api/chat` — API keys never leave the server.
+- No personal data or chat transcripts are logged by `POST /api/chat`.
+- Rate limiting uses ephemeral SHA-256 hashes of client IP in memory (`20` requests/minute/IP).
+- Messages are capped at `500` characters and validated before calling the AI provider.
+- Static file serving is strictly confined to `public/`, so `.env`, `data/faq.json`, and `prompts/system.md` cannot be fetched directly over HTTP.
+- WhatsApp hand-off summaries automatically redact email addresses and 10+ digit phone numbers.
+
+### Run the Chat Test Checklist
+```powershell
+node test_chat.js
+```
+(Or with the bundled runtime if standalone Node is not installed.)
