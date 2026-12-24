@@ -25,9 +25,11 @@ const {
   createHandoffTool,
   knowledgeBase
 } = require('./ai_service.js');
+const notify = require('./notifications.js');
 
 // Initialize Database
 initDatabase();
+notify.initNotifications();
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -598,9 +600,12 @@ const server = http.createServer(async (req, res) => {
         items = [],
         payment_method = 'upi',
         coupon_code = '',
-        whatsapp_optin = true,
-        email_optin = true
-      } = body;
+        whatsapp_optin: rawWhatsappOptin = false,
+        email_optin: rawEmailOptin = false
+        } = body;
+      // Consent must be an explicit yes
+      const whatsapp_optin = rawWhatsappOptin === true;
+      const email_optin = rawEmailOptin === true;
 
       if (!items || items.length === 0) {
         return sendJson(res, 400, { error: 'Your cart is empty' });
@@ -653,7 +658,7 @@ const server = http.createServer(async (req, res) => {
 
       // Create or update customer record + consent timestamps (DPDP Act 2023)
       let customerId = 'cust_' + crypto.randomBytes(6).toString('hex');
-      const existingCust = db.prepare('SELECT id FROM customers WHERE phone = ? OR email = ?').get(customer.phone, customer.email);
+      const existingCust = db.prepare('SELECT id FROM customers WHERE phone = ? OR email = ?').get(customer.phone, customer.email || null);
       if (existingCust) {
         customerId = existingCust.id;
         db.prepare(`
@@ -665,7 +670,7 @@ const server = http.createServer(async (req, res) => {
         db.prepare(`
           INSERT INTO customers (id, name, email, phone, role, whatsapp_consent, email_consent, consent_updated_at)
           VALUES (?, ?, ?, ?, 'customer', ?, ?, datetime('now'))
-        `).run(customerId, customer.name, customer.email, customer.phone, whatsapp_optin ? 1 : 0, email_optin ? 1 : 0);
+        `).run(customerId, customer.name, customer.email || null, customer.phone, whatsapp_optin ? 1 : 0, email_optin ? 1 : 0);
       }
 
       // Record consent log for compliance audit (PRD Section 5.3 & Security Plan Section 9)
@@ -711,15 +716,22 @@ const server = http.createServer(async (req, res) => {
         email_optin ? 1 : 0
       );
 
+      // Order is saved. Send in the background so checkout is not delayed or broken by a provider error
+      notify.notifyOrderPlaced(orderId).catch(e => console.error('[notify]', e.message));
+
       return sendJson(res, 201, {
         success: true,
         orderNumber,
         orderId,
         grandTotal,
         trackingNumber,
-        whatsappSent: !!whatsapp_optin,
-        emailSent: !!email_optin,
-        message: 'Order placed successfully! Confirmation has been simulated to your WhatsApp and Email.'
+        whatsappSent: false, // sending happens after this response
+        emailSent: false,
+        notificationsQueued: {
+          whatsapp: whatsapp_optin && notify.whatsappReady(),
+          email: !!customer.email && notify.emailReady()
+        },
+        message: 'Order placed successfully!'
       });
     }
 
@@ -992,7 +1004,7 @@ const server = http.createServer(async (req, res) => {
         const isEmail = identifier.includes('@');
         db.prepare(`
           INSERT INTO customers (id, name, email, phone, role, whatsapp_consent, email_consent)
-          VALUES (?, ?, ?, ?, 'customer', 1, 1)
+          VALUES (?, ?, ?, ?, 'customer', 0, 0)
         `).run(id, name || 'Eco Saathi Shopper', isEmail ? identifier : null, isEmail ? null : identifier);
         customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
       }
@@ -1091,6 +1103,8 @@ const server = http.createServer(async (req, res) => {
       const body = await parseJsonBody(req);
       const { status, tracking_number, courier_name } = body;
 
+      const before = db.prepare('SELECT order_status FROM orders WHERE id = ? OR order_number = ?').get(orderId, orderId);
+
       db.prepare(`
         UPDATE orders
         SET order_status = COALESCE(?, order_status),
@@ -1100,7 +1114,24 @@ const server = http.createServer(async (req, res) => {
         WHERE id = ? OR order_number = ?
       `).run(status || null, tracking_number || null, courier_name || null, orderId, orderId);
 
+      // Only an authenticated admin can trigger customer messages
+      if (before && status && status !== before.order_status && notify.isAdmin(req)) {
+        notify.notifyOrderStatus(orderId).catch(e => console.error('[notify]', e.message));
+      }
+
       return sendJson(res, 200, { success: true, message: `Order updated to ${status}` });
+    }
+
+    // Admin manual WhatsApp / Email, and the send log (require ADMIN_API_KEY)
+    if (pathname === '/api/admin/messages' || pathname === '/api/admin/notifications') {
+      if (!notify.isAdmin(req)) return sendJson(res, 401, { success: false, error: 'Admin key missing or wrong' });
+      if (method === 'POST' && pathname === '/api/admin/messages') {
+        const result = await notify.sendManual(await parseJsonBody(req) || {});
+        return sendJson(res, result.code, result.body);
+      }
+      if (method === 'GET' && pathname === '/api/admin/notifications') {
+        return sendJson(res, 200, { notifications: notify.listNotifications() });
+      }
     }
 
     // Admin Products Management
